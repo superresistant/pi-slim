@@ -3,9 +3,7 @@
 #   image in clipboard → forward Ctrl+V to the originating application
 #   text in clipboard  → run clipclean synchronously, then paste into the
 #                        exact originating Kitty pane
-#
-# The synchronous clipclean call closes the ~500ms race window left by the
-# clipclean watch daemon when text is pasted immediately after selection.
+
 set -euo pipefail
 
 socket=${KITTY_LISTEN_ON:?kitty-paste: run from Kitty (launch --copy-env)}
