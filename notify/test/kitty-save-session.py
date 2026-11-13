@@ -332,6 +332,13 @@ class SaveSessionTest(unittest.TestCase):
         self.assertLess(time.monotonic() - started, 25)
         self.assertEqual(list(self.saved.parent.glob('.last-session.tmp.*')), [])
 
+    def test_changed_session_keeps_previous_as_backup(self):
+        del self.controls[str(self.pid)]
+        first = self.save(launch(self.serialized, '--cwd=/a', 'bash') + '\n')
+        second = self.save(launch(self.serialized, '--cwd=/b', 'bash') + '\n')
+        self.assertNotEqual(first, second)
+        self.assertEqual(self.saved.with_suffix('.kitty.bak').read_text(), first)
+
     def test_aa_window_keeps_aa_attach(self):
         aa = self.home / 'bin/aa'
         aa.write_text('#!/bin/sh\n')

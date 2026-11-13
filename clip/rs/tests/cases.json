@@ -1,0 +1,151 @@
+[
+ {
+  "name": "two-line soft wrap whose last line is unpadded",
+  "source": "real Codex copy that stayed wrapped, 2026-09",
+  "text": " Done. kitty-paste is now project-owned with its runtime path symlinked; behavior and Kitty mappings are unchanged. Docs and HANDOFF now correctly distinguish synchronous Ctrl+V, asynchronous CLIPBOARD cleanup, and unsupported PRIMARY/middle-click         \n cleanup.",
+  "cleaned": "Done. kitty-paste is now project-owned with its runtime path symlinked; behavior and Kitty mappings are unchanged. Docs and HANDOFF now correctly distinguish synchronous Ctrl+V, asynchronous CLIPBOARD cleanup, and unsupported PRIMARY/middle-click cleanup."
+ },
+ {
+  "name": "Markdown hard break is not a TUI copy",
+  "source": "CommonMark: two trailing spaces = hard line break",
+  "text": "A normal Markdown line ending in two spaces.  \nNext line",
+  "cleaned": null
+ },
+ {
+  "name": "plain two-line text is not a TUI copy",
+  "source": "hand-worked",
+  "text": "hello\nworld",
+  "cleaned": null
+ },
+ {
+  "name": "one padded short line plus continuation is not a soft wrap",
+  "source": "hand-worked",
+  "text": " Short line                                                                     \n continuation",
+  "cleaned": null
+ },
+ {
+  "name": "short padded lines are intentional breaks, margin stripped",
+  "source": "hand-worked",
+  "lines": [
+   "First line",
+   "Second line"
+  ],
+  "width": 80,
+  "margin": 1,
+  "cleaned": "First line\nSecond line"
+ },
+ {
+  "name": "soft-wrapped line rejoined with the next",
+  "source": "hand-worked: 36 of 39 columns used = wrap",
+  "lines": [
+   "The quick brown fox jumps over a dog",
+   "and runs away."
+  ],
+  "width": 40,
+  "margin": 1,
+  "cleaned": "The quick brown fox jumps over a dog and runs away."
+ },
+ {
+  "name": "bullet after a wrapped line starts its own line",
+  "source": "hand-worked",
+  "lines": [
+   "The quick brown fox jumps over a dog",
+   "- second item"
+  ],
+  "width": 40,
+  "margin": 1,
+  "cleaned": "The quick brown fox jumps over a dog\n- second item"
+ },
+ {
+  "name": "heading and numbered item start their own lines",
+  "source": "hand-worked",
+  "lines": [
+   "The quick brown fox jumps over a dog",
+   "# Title",
+   "The quick brown fox jumps over a dog",
+   "2. next"
+  ],
+  "width": 40,
+  "margin": 1,
+  "cleaned": "The quick brown fox jumps over a dog\n# Title\nThe quick brown fox jumps over a dog\n2. next"
+ },
+ {
+  "name": "code fence content kept verbatim",
+  "source": "hand-worked",
+  "lines": [
+   "```",
+   "let total = items.iter().map(|i| i.x);",
+   "sum(total)",
+   "```"
+  ],
+  "width": 40,
+  "margin": 1,
+  "cleaned": "```\nlet total = items.iter().map(|i| i.x);\nsum(total)\n```"
+ },
+ {
+  "name": "blank rows end a paragraph and runs of them collapse",
+  "source": "hand-worked",
+  "lines": [
+   "The quick brown fox jumps over a dog",
+   "end.",
+   "",
+   "",
+   "",
+   "Next."
+  ],
+  "width": 40,
+  "margin": 1,
+  "cleaned": "The quick brown fox jumps over a dog end.\n\nNext."
+ },
+ {
+  "name": "line starting with '. ' after a wrap is a continuation",
+  "source": "hand-worked: numbered item needs digits before the dot",
+  "lines": [
+   "The quick brown fox jumps over a dog",
+   ". and then it ran"
+  ],
+  "width": 40,
+  "margin": 1,
+  "cleaned": "The quick brown fox jumps over a dog . and then it ran"
+ },
+ {
+  "name": "hashtag without space is not a heading",
+  "source": "CommonMark: ATX heading needs a space after 1-6 #",
+  "lines": [
+   "The quick brown fox jumps over a dog",
+   "#hashtag follows"
+  ],
+  "width": 40,
+  "margin": 1,
+  "cleaned": "The quick brown fox jumps over a dog #hashtag follows"
+ },
+ {
+  "name": "Arabic-Indic numbered item starts its own line",
+  "source": "Python re: \\d matches Unicode Nd (U+0663)",
+  "lines": [
+   "The quick brown fox jumps over a dog",
+   "٣. ثالث"
+  ],
+  "width": 40,
+  "margin": 1,
+  "cleaned": "The quick brown fox jumps over a dog\n٣. ثالث"
+ },
+ {
+  "name": "exactly half the lines padded to one width is not a TUI copy",
+  "source": "hand-worked: rule needs more than half",
+  "text": "The quick brown fox jumps               \nover the lazy dog today                 \nshort\nalso short",
+  "cleaned": null
+ },
+ {
+  "name": "one trailing space without shared margin is ordinary text",
+  "source": "hand-worked: two-line rule needs >= 3 trailing spaces or a margin",
+  "text": "A sentence that is thirty chars \nnext line",
+  "cleaned": null
+ },
+ {
+  "name": "two-line copy of exactly 20 columns is too narrow",
+  "source": "hand-worked: two-line rule needs width > 20",
+  "text": " sixteen chars ok   \n more",
+  "cleaned": null
+ }
+]

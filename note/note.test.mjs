@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -71,9 +71,24 @@ test('one note per folder merges older per-session notes once, oldest first', t 
   assert.equal(readFileSync(join(older, 'scratch.md'), 'utf8'), 'first\n');
   note.save('edited');
   note.close();
+  writeFileSync(join(older, '.lock'), String(process.pid));
   const again = openNote(options);
   t.after(again.close);
-  assert.equal(again.text, 'edited');
+  assert.equal(again.text, 'edited', 'existing note: legacy notes neither re-merged nor lock-checked');
+  assert.deepEqual(again.metadata.mergedFrom, [older, newer]);
+});
+
+test('a symlinked folder shares its target folder note', t => {
+  const options = fixture(t);
+  const link = join(dirname(options.cwd), 'lien');
+  symlinkSync(options.cwd, link);
+  const note = openNote(options);
+  note.save('shared');
+  note.close();
+  const viaLink = openNote({ ...options, cwd: link });
+  t.after(viaLink.close);
+  assert.equal(viaLink.text, 'shared');
+  assert.equal(viaLink.path, note.path);
 });
 
 test('stale lock recovery and visible persistence errors', t => {

@@ -10,7 +10,7 @@
     ]
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test test.mjs && node notify/test/gnome-notification-limit.cjs && python3 -B notify/test/kitty-save-session.py && (cd note && node --test note.test.mjs) && python3 -B clip/test_clipclean.py && python3 -B -m unittest -q ppp/test_shortcuts.py && python3 -B open/test_kitty_open_file.py",
+    "test": "node --experimental-strip-types --test test.mjs && node notify/test/gnome-notification-limit.cjs && python3 -B notify/test/kitty-save-session.py && (cd note && node --test note.test.mjs) && python3 -B clip/test_clipclean.py && python3 -B -m unittest -q ppp/test_shortcuts.py && python3 -B open/test_kitty_open_file.py && python3 -B notify/test/kitty-session-watcher.py",
     "test:helper": "node --experimental-strip-types --test helper-integration.test.mjs && python3 -B notify/test/kitty-layout-restore.py"
   },
   "keywords": [

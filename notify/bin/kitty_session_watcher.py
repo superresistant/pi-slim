@@ -9,7 +9,7 @@ from kitty.session import default_save_as_session_opts
 
 SAVER = os.path.join(os.path.dirname(os.path.realpath(__file__)), "kitty-save-session")
 DELAY = float(os.environ.get("KITTY_SESSION_SAVE_DELAY", "2"))
-RETRY = 30.0
+RETRY = float(os.environ.get("KITTY_SESSION_SAVE_RETRY", "30"))
 
 state = {"timer": None, "last": None, "proc": None, "quitting": False}
 

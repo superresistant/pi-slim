@@ -13,31 +13,15 @@ detect_tui_paste = module["detect_tui_paste"]
 clean_tui_paste = module["clean_tui_paste"]
 get_clipboard = module["get_clipboard"]
 cleaned = module["cleaned"]
+CASES = Path(__file__).resolve().parent / "rs/tests/cases.json"
 
 
 class ClipcleanTest(unittest.TestCase):
-    def test_two_line_wrap_with_unpadded_final_line(self):
-        text = (
-            " Done. kitty-paste is now project-owned with its runtime path symlinked; behavior and Kitty mappings are unchanged. Docs and HANDOFF now correctly distinguish synchronous Ctrl+V, asynchronous CLIPBOARD cleanup, and unsupported PRIMARY/middle-click         \n"
-            " cleanup."
-        )
-        expected = (
-            "Done. kitty-paste is now project-owned with its runtime path symlinked; behavior and Kitty mappings are unchanged. Docs and HANDOFF now correctly distinguish synchronous Ctrl+V, asynchronous CLIPBOARD cleanup, and unsupported PRIMARY/middle-click cleanup."
-        )
-
-        is_tui, width = detect_tui_paste(text)
-
-        self.assertTrue(is_tui)
-        self.assertEqual(width, 256)
-        self.assertEqual(clean_tui_paste(text, width), expected)
-
-    def test_markdown_hard_break_is_not_tui_padding(self):
-        text = "A normal Markdown line ending in two spaces.  \nNext line"
-        self.assertEqual(detect_tui_paste(text), (False, 46))
-
-    def test_short_padded_line_is_not_soft_wrap(self):
-        text = " Short line".ljust(80) + "\n continuation"
-        self.assertEqual(detect_tui_paste(text), (False, 80))
+    def test_named_cases(self):
+        for case in json.loads(CASES.read_text()):
+            with self.subTest(case["name"]):
+                text = case.get("text") or "\n".join((" " * case["margin"] + line).ljust(case["width"]) for line in case["lines"])
+                self.assertEqual(cleaned(text), case["cleaned"], case["source"])
 
     def test_existing_uniform_padding_detection(self):
         text = " First line".ljust(80) + "\n" + " Second line".ljust(80)
@@ -53,16 +37,16 @@ class ClipcleanTest(unittest.TestCase):
         finally:
             module["subprocess"].run = original_run
 
-    def test_long_paste_uses_one_bracketed_paste(self):
+    def run_paste(self, text, targets):
         helper = Path(__file__).with_name("kitty-paste")
-        text = "x" * 9000 + "\x1b[201~rm -rf ~\n"
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             capture = tmp_path / "capture"
             args_capture = tmp_path / "args"
+            capture.write_bytes(b"")
             (tmp_path / "xclip").write_text(
                 "#!/bin/sh\n"
-                "case \" $* \" in *\" -t TARGETS \"*) printf 'UTF8_STRING\\ntext/plain\\n' ;; *) printf '%s' \"$PASTE_TEXT\" ;; esac\n"
+                "case \" $* \" in *\" -t TARGETS \"*) printf '%s' \"$PASTE_TARGETS\" ;; *) printf '%s' \"$PASTE_TEXT\" ;; esac\n"
             )
             (tmp_path / "clipclean").write_text("#!/bin/sh\nexit 0\n")
             (tmp_path / "kitten").write_text(
@@ -76,19 +60,29 @@ class ClipcleanTest(unittest.TestCase):
                 "KITTY_LISTEN_ON": "unix:/tmp/test-kitty",
                 "KITTY_WINDOW_ID": "123",
                 "PASTE_TEXT": text,
+                "PASTE_TARGETS": targets,
                 "CAPTURE": str(capture),
                 "ARGS_CAPTURE": str(args_capture),
             }
             subprocess.run([helper], env=env, check=True)
-            payload = capture.read_bytes()
-            self.assertEqual(payload, b"\x1b[200~" + text.replace("\x1b", "").encode() + b"\x1b[201~")
-            self.assertEqual(payload.count(b"\x1b"), 2)
-            args = args_capture.read_text()
-            self.assertIn("--match id:123", args)
-            self.assertIn("--bracketed-paste disable", args)
+            return capture.read_bytes(), args_capture.read_text()
+
+    def test_long_paste_uses_one_bracketed_paste(self):
+        text = "x" * 9000 + "\x1b[201~rm -rf ~\n"
+        payload, args = self.run_paste(text, "UTF8_STRING\ntext/plain\n")
+        self.assertEqual(payload, b"\x1b[200~" + text.replace("\x1b", "").encode() + b"\x1b[201~")
+        self.assertEqual(payload.count(b"\x1b"), 2)
+        self.assertIn("--match id:123", args)
+        self.assertIn("--bracketed-paste disable", args)
+
+    def test_image_clipboard_forwards_ctrl_v_to_the_window(self):
+        payload, args = self.run_paste("", "TARGETS\nimage/png\n")
+        self.assertEqual(payload, b"")
+        self.assertEqual(args.split(), ["@", "--to", "unix:/tmp/test-kitty", "send-key", "--match", "id:123", "ctrl+v"])
 
 
-class GoldenTest(unittest.TestCase):
+class PortParityDataTest(unittest.TestCase):
+    """Not a rule test: keeps rs/tests/golden.json (Rust port parity, read by aa too) in step with this file."""
     def test_rust_port_golden_cases_current(self):
         cases = json.loads((Path(__file__).resolve().parent / "rs/tests/golden.json").read_text())
         for case in cases:
