@@ -147,5 +147,106 @@
   "source": "hand-worked: two-line rule needs width > 20",
   "text": " sixteen chars ok   \n more",
   "cleaned": null
+ },
+ {
+  "name": "uniform padding of 20 columns or fewer is not a TUI copy",
+  "source": "hand-worked: padding rule needs width > 20",
+  "text": "first item          \nsecond item         \nthird item          ",
+  "cleaned": null
+ },
+ {
+  "name": "aligned table with only two padded rows is not a TUI copy",
+  "source": "hand-worked: padding rule needs at least half the lines padded",
+  "text": "| a | 1                      |\n| b | 2                      |\n| c | 3                      |\n| d | 4                      |\n| total                       \n| note                        ",
+  "cleaned": null
+ },
+ {
+  "name": "two-line soft wrap without margin needs 3+ trailing spaces",
+  "source": "hand-worked",
+  "text": "A sentence that is long enough to wrap here     \nand continues.",
+  "cleaned": "A sentence that is long enough to wrap here and continues."
+ },
+ {
+  "name": "two-line soft wrap with shared margin needs only 1 trailing space",
+  "source": "hand-worked",
+  "text": " A sentence that is long enough to wrap \n here.",
+  "cleaned": "A sentence that is long enough to wrap here."
+ },
+ {
+  "name": "indented two-line code without trailing spaces is not a TUI copy",
+  "source": "hand-worked: editor copy of indented code",
+  "text": "    let total = compute_everything(items);\n    return total;",
+  "cleaned": null
+ },
+ {
+  "name": "two-column margin: stripped, width measured without it",
+  "source": "hand-worked: 40 cols, margin 2, content 38, wrap threshold 30.4",
+  "lines": [
+   "The quick brown fox jumps over a",
+   "lazy dog.",
+   "",
+   "A short line, then",
+   "another line."
+  ],
+  "width": 40,
+  "margin": 2,
+  "cleaned": "The quick brown fox jumps over a lazy dog.\n\nA short line, then\nanother line."
+ },
+ {
+  "name": "margin held by most lines is stripped, column-0 line untouched",
+  "source": "hand-worked: margin = smallest positive indent when > half the lines have it",
+  "text": " First line                   \n Second line                  \nThird line                    ",
+  "cleaned": "First line\nSecond line\nThird line"
+ },
+ {
+  "name": "margin held by only half the lines is kept",
+  "source": "hand-worked: margin needs more than half",
+  "text": " First line                   \n Second line                  \nThird line                    \nFourth line                   ",
+  "cleaned": "First line\n Second line\nThird line\nFourth line"
+ },
+ {
+  "name": "number followed by a letter is not a numbered item",
+  "source": "hand-worked: numbered item = digits + '. '",
+  "lines": [
+   "The quick brown fox jumps over a dog",
+   "3x faster than before."
+  ],
+  "width": 40,
+  "margin": 1,
+  "cleaned": "The quick brown fox jumps over a dog 3x faster than before."
+ },
+ {
+  "name": "only decimal digits make a numbered item",
+  "source": "Python re \\d = Unicode Nd; Thai letter U+0E01 is not Nd",
+  "lines": [
+   "The quick brown fox jumps over a dog",
+   "ก. ข้อแรก"
+  ],
+  "width": 40,
+  "margin": 1,
+  "cleaned": "The quick brown fox jumps over a dog ก. ข้อแรก"
+ },
+ {
+  "name": "long line before a blank row keeps the paragraph break",
+  "source": "hand-worked",
+  "lines": [
+   "The quick brown fox jumps over a dog",
+   "",
+   "Next."
+  ],
+  "width": 40,
+  "margin": 1,
+  "cleaned": "The quick brown fox jumps over a dog\n\nNext."
+ },
+ {
+  "name": "line at exactly 80% of the content width is a soft wrap",
+  "source": "hand-worked: 41 cols, margin 1, 0.8 x 40 = 32",
+  "lines": [
+   "The quick brown fox jumps over a",
+   "lazy dog."
+  ],
+  "width": 41,
+  "margin": 1,
+  "cleaned": "The quick brown fox jumps over a lazy dog."
  }
 ]
