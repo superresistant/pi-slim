@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hand mutation check: break each named rule, run its suite, report CAUGHT/MISSED.
 
-usage: tools/mutate.py [--only SUBSTRING]   (run under mutants-slot --run)
+usage: tools/mutate.py [--only SUBSTRING[,SUBSTRING...]]   (run under mutants-slot --run)
 """
 import os
 import subprocess
@@ -114,11 +114,11 @@ MUTATIONS = [
 
 
 def main():
-    only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else ""
+    only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else [""]
     missed = caught = 0
     baseline = {}
     for name, file, old, new, command in MUTATIONS:
-        if only not in name:
+        if not any(part in name for part in only):
             continue
         key = tuple(command)
         if key not in baseline:
