@@ -50,7 +50,7 @@ function legacyNotes(root, dir, cwd) {
   return notes.sort((a, b) => a.created.localeCompare(b.created));
 }
 
-export function openNote({ cwd, session = '', originWindow = '', root = process.env.PI_NOTES_HOME || join(process.env.XDG_DATA_HOME || join(homedir(), '.local/share'), 'pi-notes') }) {
+export function openNote({ cwd, session = '', originWindow = '', root = process.env.AA_NOTES_HOME || join(process.env.XDG_DATA_HOME || join(homedir(), '.local/share'), 'pi-notes') }) {
   cwd = realpathSync(cwd);
   const key = createHash('sha256').update(cwd).digest('hex').slice(0, 24);
   const dir = join(root, `${basename(cwd).replace(/[^\p{L}\p{N}_.-]/gu, '_') || 'root'}-${key}`);

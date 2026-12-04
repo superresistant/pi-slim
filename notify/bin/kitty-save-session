@@ -37,26 +37,7 @@ import shutil
 import sys
 from pathlib import Path
 
-DROP_ENV = {
-    "PI_HANDOFF_INBOX_ONBOARDING",
-    "PI_ANCHOR_GUIDE",
-    "PI_ANCHOR_GUIDE_PID",
-    "PI_ANCHOR_GUIDE_CWD",
-    "PI_ANCHOR_GUIDE_SESSION",
-    "PI_ANCHOR_HANDOFF",
-    "PI_ANCHOR_CONTINUE_SHA256",
-    "PI_ANCHOR_FEEDBACK_SESSION",
-    "PI_ANCHOR_ACTIVE",
-    "PI_ANCHOR_RUNNER_PID",
-    "HANDOFF_PI_MODEL",
-    "HANDOFF_CHAIN_MODEL",
-    "PI_BUS_HANDOFF",
-    "PI_BUS_SESSION",
-    "PI_BUS_CWD",
-    "AA_BUS_HANDOFF",
-    "AA_BUS_SESSION",
-    "AA_BUS_CWD",
-}
+DROP_ENV = {"AA_BUS_HANDOFF", "AA_BUS_SESSION", "AA_BUS_CWD"}
 DROP_VAR = {"pi_session", "pi_state"}
 def read_windows():
     try:

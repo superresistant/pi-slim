@@ -10,17 +10,10 @@ import unittest
 
 
 SAVER = Path(__file__).resolve().parents[1] / "bin/kitty-save-session"
-FLAG = "PI_HANDOFF_INBOX_ONBOARDING"
+FLAG = "AA_BUS_HANDOFF"
 ANCHOR_ENV = {
-    "PI_ANCHOR_GUIDE": '{"pid":123,"cwd":"/guide cwd","session":"/guide session.jsonl"}',
-    "PI_ANCHOR_GUIDE_PID": "123",
-    "PI_ANCHOR_GUIDE_CWD": "/guide cwd",
-    "PI_ANCHOR_GUIDE_SESSION": "/guide session.jsonl",
-    "PI_ANCHOR_HANDOFF": "1",
-    "PI_ANCHOR_CONTINUE_SHA256": "old-continuation",
-    "PI_ANCHOR_FEEDBACK_SESSION": "/feedback session.jsonl",
-    "PI_ANCHOR_ACTIVE": "1",
-    "PI_ANCHOR_RUNNER_PID": "456",
+    "AA_BUS_SESSION": "/old turn session.jsonl",
+    "AA_BUS_CWD": "/old turn cwd",
 }
 
 
@@ -93,7 +86,7 @@ class SaveSessionTest(unittest.TestCase):
         data = json.dumps({"id": 7, "cmd_at_shell_startup": "old-command", "other": "retained"})
         text = "set_layout_state {\"enabled\": true, \"other\": false}\n" + launch(
             f"--env={FLAG}=1", "--env=LEGITIMATE=value with spaces",
-            "--env=PI_ANCHOR_GUIDE=1", f"--var=pi_session={self.session}",
+            "--env=AA_BUS_CWD=1", f"--var=pi_session={self.session}",
             "--var=pi_state=busy", "--cwd=/work with spaces", "--bias=37",
             f"kitty-unserialize-data={data}", "/old/pi", "--model", "provider/model") + "\n"
         result = self.save(text)
@@ -103,7 +96,7 @@ class SaveSessionTest(unittest.TestCase):
         self.assertNotIn('--model', tokens)
         for token in ("--env=LEGITIMATE=value with spaces", "--cwd=/work with spaces", "--bias=37"):
             self.assertIn(token, tokens)
-        self.assertNotIn("--env=PI_ANCHOR_GUIDE=1", tokens)
+        self.assertNotIn("--env=AA_BUS_CWD=1", tokens)
         self.assertFalse(any(t.startswith("--var=pi_") for t in tokens))
         serialized = next(t for t in tokens if t.startswith("kitty-unserialize-data="))
         self.assertEqual(json.loads(serialized.split("=", 1)[1]), {"id": 7, "other": "retained"})
@@ -127,7 +120,7 @@ class SaveSessionTest(unittest.TestCase):
         second = self.save(contaminated)
         self.assertEqual(first, second)
         self.assertNotIn(FLAG, second)
-        self.assertNotIn("--env=PI_ANCHOR_", second)
+        self.assertNotIn("--env=AA_BUS_CWD", second)
         self.assertFalse(self.saved.with_suffix(".kitty.bak").exists())
         self.assertTrue(all(self.env[k] == v for k, v in ANCHOR_ENV.items()))
         self.assertEqual(self.env[FLAG], "1")
@@ -136,8 +129,8 @@ class SaveSessionTest(unittest.TestCase):
 
     def test_anchor_env_stripped_with_or_without_roles_and_session_metadata(self):
         transient = [f"--env={k}={v}" for k, v in ANCHOR_ENV.items()]
-        kept = ["--cwd=/exact cwd", "--env=PI_ANCHOR_DELAY_MS=5000", "--env=PI_ANCHOR_CONTEXT_PERCENT=70",
-                "--env=PI_ANCHOR_GUIDE_OTHER=keep", "--env=UNRELATED=value with spaces", "--bias=37"]
+        kept = ["--cwd=/exact cwd", "--env=AA_BUS_DB=/bus.db", "--env=AA_BUS_CHAIN_CAP=0",
+                "--env=AA_BUS_CWD_OTHER=keep", "--env=UNRELATED=value with spaces", "--bias=37"]
         for role in (False, True):
             if role:
                 self.session.write_text('{"type":"custom","customType":"pi-anchor-role:v1","data":{"version":1,"role":"runner"}}\n')
@@ -278,11 +271,8 @@ class SaveSessionTest(unittest.TestCase):
         self.assertIs(restored['pairs']['horizontal'], False)
         self.assertIs(restored['maximized'][0]['is_horizontal'], False)
 
-    def test_bus_and_legacy_handoff_env_stripped_without_policy_database(self):
-        stale = ('PI_BUS_HANDOFF=old-turn', 'PI_BUS_CWD=/wrong/folder',
-                 'PI_BUS_SESSION=/wrong/session.jsonl', 'HANDOFF_PI_MODEL=old/model',
-                 'HANDOFF_CHAIN_MODEL=old/model', 'AA_BUS_HANDOFF=old-turn', 'AA_BUS_CWD=/wrong/folder',
-                 'AA_BUS_SESSION=/wrong/session.jsonl')
+    def test_bus_env_stripped_without_policy_database(self):
+        stale = ('AA_BUS_HANDOFF=old-turn', 'AA_BUS_CWD=/wrong/folder', 'AA_BUS_SESSION=/wrong/session.jsonl')
         text = 'set_layout_state {"pairs": {"one": 7}}\n' + launch(
             self.serialized, *(f'--env={item}' for item in stale), '--env=OTHER=keep',
             '/usr/bin/pi', '--session', str(self.session)) + '\n'
@@ -292,13 +282,6 @@ class SaveSessionTest(unittest.TestCase):
                          '--env=OTHER=keep', '/usr/bin/pi', '--session', str(self.session)])
         self.assertEqual(self.save(text), result)
         self.assertEqual(self.session.read_text(), '{"type":"session","id":"exact-session"}\n')
-
-    def test_legacy_handoff_env_dropped_but_native_session_kept(self):
-        old = launch(self.serialized, '--env=HANDOFF_CHAIN_MODEL=openai-codex/gpt-6-astra',
-                     '--env=HANDOFF_PI_MODEL=openai-codex/gpt-6-astra', '--env=OTHER=keep',
-                     '/usr/bin/pi', '--session', str(self.session)) + '\n'
-        self.assertEqual(shlex.split(self.save(old)), ['launch', self.serialized,
-                         '--env=OTHER=keep', '/usr/bin/pi', '--session', str(self.session)])
 
     def test_verified_resume_never_pins_launch_model(self):
         for model in (['--model', 'openai-codex/gpt-6-astra'],
@@ -315,7 +298,7 @@ class SaveSessionTest(unittest.TestCase):
                 self.assertEqual(self.session.read_bytes(), original)
 
     def test_clean_launch_and_command_argument_unchanged(self):
-        text = f'launch --cwd="/work with spaces" /usr/bin/node script.js --env={FLAG}=1 --env=PI_ANCHOR_ACTIVE=1\n'
+        text = f'launch --cwd="/work with spaces" /usr/bin/node script.js --env={FLAG}=1 --env=AA_BUS_SESSION=1\n'
         self.assertEqual(self.save(text), text)
 
     def test_kitty_gone_after_snapshot_keeps_previous_session(self):
