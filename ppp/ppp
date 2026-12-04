@@ -7,9 +7,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path.home() / ".pi" / "agent" / "sessions"
-INDEX = Path.home() / ".pi" / "agent" / "session-index.json"
-RG = Path.home() / ".pi" / "agent" / "bin" / "rg"
+ROOT = Path.home() / ".aa" / "agent" / "sessions"
+INDEX = Path.home() / ".aa" / "agent" / "session-index.json"
+RG = Path.home() / ".aa" / "agent" / "bin" / "rg"
 
 
 def text_of(content):

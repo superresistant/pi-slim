@@ -9,7 +9,7 @@ import unittest
 
 ALIASES = Path.home() / ".bash_aliases"
 PPP = Path(__file__).with_name("ppp")
-RG = Path.home() / ".pi/agent/bin/rg"
+RG = Path.home() / ".aa/agent/bin/rg"
 UPDATE_AIM = "Check for a new Pi update. If available, proceed with the guarded update and reapply all our patches. Run the required verification."
 STUB = '''#!/usr/bin/env python3
 import json, os, sys
@@ -116,9 +116,9 @@ class Shortcuts(unittest.TestCase):
         self.assertEqual(self.calls()[0]["args"], ["query", "--", "update", "other"])
 
     def picker_fixture(self):
-        sessions = self.home / ".pi/agent/sessions/bucket"
+        sessions = self.home / ".aa/agent/sessions/bucket"
         sessions.mkdir(parents=True)
-        bundled = self.home / ".pi/agent/bin/rg"
+        bundled = self.home / ".aa/agent/bin/rg"
         bundled.parent.mkdir()
         bundled.symlink_to(RG if RG.exists() else shutil.which("rg"))
         paths = [sessions / "older selected.jsonl", sessions / "newer.jsonl"]
