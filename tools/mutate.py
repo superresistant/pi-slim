@@ -3,13 +3,11 @@
 
 usage: tools/mutate.py [--only SUBSTRING[,SUBSTRING...]]   (run under mutants-slot --run)
 """
-import os
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path.cwd()
-ENV = dict(os.environ, PI_NOTES_RUNTIME=os.environ.get("PI_NOTES_RUNTIME", str(Path.home() / "dev/pi/pi-local-runtime")))
 SAVE = ["python3", "-B", "notify/test/kitty-save-session.py"]
 CLIP = ["python3", "-B", "clip/test_clipclean.py", "ClipcleanTest"]
 OPEN = ["python3", "-B", "open/test_kitty_open_file.py"]
@@ -122,7 +120,7 @@ def main():
             continue
         key = tuple(command)
         if key not in baseline:
-            baseline[key] = subprocess.run(command, cwd=ROOT, env=ENV, capture_output=True, timeout=600).returncode == 0
+            baseline[key] = subprocess.run(command, cwd=ROOT, capture_output=True, timeout=600).returncode == 0
         if not baseline[key]:
             print(f"NO-SUITE {name}: {' '.join(command)} fails unmutated")
             missed += 1
@@ -134,7 +132,7 @@ def main():
             continue
         path.write_text(original.replace(old, new))
         try:
-            result = subprocess.run(command, cwd=ROOT, env=ENV, capture_output=True, timeout=600)
+            result = subprocess.run(command, cwd=ROOT, capture_output=True, timeout=600)
             red = result.returncode != 0
         except subprocess.TimeoutExpired:
             red = True

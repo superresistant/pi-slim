@@ -1,26 +1,16 @@
 {
   "name": "terminal",
   "version": "0.1.0",
-  "description": "Terminal UX for Pi: slim status chrome, Kitty session save/restore, clipboard cleaning, notes, pp/ppp launcher.",
+  "description": "Kitty terminal tooling for aa: session save/restore, clipboard cleaning, file opener, note storage, ppp launcher.",
   "type": "module",
-  "main": "index.ts",
-  "pi": {
-    "extensions": [
-      "./index.ts"
-    ]
-  },
   "scripts": {
-    "test": "node --experimental-strip-types --test test.mjs && node notify/test/gnome-notification-limit.cjs && python3 -B notify/test/kitty-save-session.py && (cd note && node --test note.test.mjs) && python3 -B clip/test_clipclean.py && python3 -B -m unittest -q ppp/test_shortcuts.py && python3 -B open/test_kitty_open_file.py && python3 -B notify/test/kitty-session-watcher.py",
-    "test:helper": "node --experimental-strip-types --test helper-integration.test.mjs && python3 -B notify/test/kitty-layout-restore.py"
+    "test": "node notify/test/gnome-notification-limit.cjs && python3 -B notify/test/kitty-save-session.py && (cd note && node --test note.test.mjs) && python3 -B clip/test_clipclean.py && python3 -B -m unittest -q ppp/test_shortcuts.py && python3 -B open/test_kitty_open_file.py && python3 -B notify/test/kitty-session-watcher.py",
+    "test:helper": "python3 -B notify/test/kitty-layout-restore.py"
   },
   "keywords": [
-    "pi",
-    "pi-coding-agent",
-    "extension"
+    "kitty",
+    "aa"
   ],
   "author": "superresistant",
-  "repository": "github:superresistant/pi-slim",
-  "peerDependencies": {
-    "@earendil-works/pi-coding-agent": ">=0.71.0"
-  }
+  "repository": "github:superresistant/pi-slim"
 }
