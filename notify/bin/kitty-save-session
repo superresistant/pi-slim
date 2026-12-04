@@ -53,6 +53,9 @@ DROP_ENV = {
     "PI_BUS_HANDOFF",
     "PI_BUS_SESSION",
     "PI_BUS_CWD",
+    "AA_BUS_HANDOFF",
+    "AA_BUS_SESSION",
+    "AA_BUS_CWD",
 }
 DROP_VAR = {"pi_session", "pi_state"}
 def read_windows():

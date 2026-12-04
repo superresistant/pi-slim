@@ -281,7 +281,8 @@ class SaveSessionTest(unittest.TestCase):
     def test_bus_and_legacy_handoff_env_stripped_without_policy_database(self):
         stale = ('PI_BUS_HANDOFF=old-turn', 'PI_BUS_CWD=/wrong/folder',
                  'PI_BUS_SESSION=/wrong/session.jsonl', 'HANDOFF_PI_MODEL=old/model',
-                 'HANDOFF_CHAIN_MODEL=old/model')
+                 'HANDOFF_CHAIN_MODEL=old/model', 'AA_BUS_HANDOFF=old-turn', 'AA_BUS_CWD=/wrong/folder',
+                 'AA_BUS_SESSION=/wrong/session.jsonl')
         text = 'set_layout_state {"pairs": {"one": 7}}\n' + launch(
             self.serialized, *(f'--env={item}' for item in stale), '--env=OTHER=keep',
             '/usr/bin/pi', '--session', str(self.session)) + '\n'
