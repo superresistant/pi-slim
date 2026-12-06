@@ -31,6 +31,9 @@ class WatcherTest(unittest.TestCase):
                             '[ "$1" = quit ] && { sleep 1; exit 0; }\nexec sleep 1000\n')
             stub.chmod(0o755)
         self.aa = str(bin_dir / 'aa')
+        self.journal = self.root / 'journal.log'
+        (bin_dir / 'logger').write_text(f'#!/bin/sh\nshift 2\necho "$*" >> {self.journal}\n')
+        (bin_dir / 'logger').chmod(0o755)
         read, write = os.pipe()
         self.xvfb = subprocess.Popen(['Xvfb', '-displayfd', str(write), '-nolisten', 'tcp'], pass_fds=[write], stderr=subprocess.DEVNULL)
         os.close(write)
@@ -46,7 +49,7 @@ class WatcherTest(unittest.TestCase):
         (bin_dir / 'save').chmod(0o755)
         conf = self.root / 'kitty.conf'
         conf.write_text(f'allow_remote_control socket-only\nlisten_on unix:{self.root}/sock\nwatcher {watcher}\n'
-                        'confirm_os_window_close 0\n')
+                        'confirm_os_window_close -1\n')
         env = {k: v for k, v in os.environ.items() if not k.startswith(('KITTY_', 'DBUS_'))}
         env.update(DISPLAY=f':{display}', PATH=f'{bin_dir}:{os.environ["PATH"]}', HOME=str(self.root),
                    KITTY_SESSION_SAVE_DELAY='0.3', KITTY_SESSION_SAVE_RETRY='1.5')
@@ -133,6 +136,24 @@ class WatcherTest(unittest.TestCase):
         time.sleep(4)
         self.assertEqual(after_change, start + 1)
         self.assertEqual(self.save_log.read_text().count('save'), after_change)
+
+    def test_last_window_killed_aa_client_reopens_and_kitty_stays(self):
+        self.kitten('launch', '--type=tab', '--tab-title', 'aa', self.aa, 'attach', '--sid', 'X')
+        self.kitten('close-window', '--match', 'id:1')
+        time.sleep(1.5)
+        os.kill(self.aa_pids()[0], signal.SIGKILL)
+        time.sleep(3)
+        self.assertIsNone(self.kitty.poll())
+        self.assertEqual(len(self.aa_pids()), 1)
+        self.assertEqual([title for title, windows in self.tabs()], ['aa'])
+        self.assertEqual(len(self.tabs()[0][1]), 1)
+        self.assertIn('signal=SIGKILL close=window/program_exit kitty_quitting=no last_window=yes reopen=yes', self.journal.read_text())
+
+    def test_last_window_aa_quit_still_closes_kitty(self):
+        self.kitten('launch', '--type=tab', self.aa, 'quit')
+        self.kitten('close-window', '--match', 'id:1')
+        self.kitty.wait(timeout=10)
+        self.assertIn('exit=0 close=window/program_exit kitty_quitting=no last_window=yes reopen=no', self.journal.read_text())
 
 
 if __name__ == '__main__':

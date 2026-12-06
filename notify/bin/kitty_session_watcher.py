@@ -72,24 +72,57 @@ def on_set_user_var(boss, window, data):
     boss.monitor_pid(pid, lambda status, error, pid=pid: add_timer(lambda timer_id: child_died(pid, status), 0.5, False))
 
 
+def log(message):
+    try:
+        subprocess.Popen(["logger", "-t", "kitty-watcher", message], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        pass
+
+
 def on_close(boss, window, data):
     schedule()
-    info = watched.get(window.child.pid)
+    pid = window.child.pid
+    info = watched.get(pid)
     tab = window.tabref()
     manager = tab.tab_manager_ref() if tab is not None else None
-    if info is not None and manager is not None and tab in manager.tabs:
+    if info is None:
+        return
+    if manager is not None and tab in manager.tabs:
         info.update(tab=tab.id, title=tab.name, index=manager.tabs.index(tab))
+    info["cause"] = f"{data.get('reason')}/{data.get('cause')}"
+    if data.get("reason") == "quit" or boss.is_quitting:
+        watched.pop(pid, None)
+        log(f"aa client pid={pid} closed while Kitty quits ({info['cause']})")
+        return
+    if data.get("cause") == "program_exit" and tab is not None and not any(w is not window for w in boss.all_windows):
+        info["placeholder"] = boss.call_remote_control(
+            None, ("launch", "--type=window", "--match", f"id:{tab.id}", "--title", tab.name or "aa", "sh", "-c", "exec timeout 10 cat >/dev/null"))
 
 
 def child_died(pid, status):
     info = watched.pop(pid, None)
-    if info is None or state["quitting"] or not os.WIFSIGNALED(status) or os.WTERMSIG(status) not in RESPAWN_SIGNALS:
-        return
-    now = time.monotonic()
-    respawns[:] = [t for t in respawns if now - t < 60] + [now]
-    if len(respawns) > 3:
+    if info is None:
         return
     boss = get_boss()
+    if os.WIFSIGNALED(status):
+        how = f"signal={signal.Signals(os.WTERMSIG(status)).name}"
+    else:
+        how = f"exit={os.waitstatus_to_exitcode(status)}"
+    respawn = os.WIFSIGNALED(status) and os.WTERMSIG(status) in RESPAWN_SIGNALS and not state["quitting"] and not boss.is_quitting
+    now = time.monotonic()
+    if respawn:
+        respawns[:] = [t for t in respawns if now - t < 60] + [now]
+        respawn = len(respawns) <= 3
+    log(f"aa client pid={pid} {how} close={info.get('cause', 'none')} kitty_quitting={'yes' if boss.is_quitting or state['quitting'] else 'no'}"
+        f" last_window={'yes' if info.get('placeholder') else 'no'} reopen={'yes' if respawn else 'no'}")
+    if respawn:
+        reopen(boss, info)
+    if info.get("placeholder"):
+        boss.call_remote_control(None, ("close-window", "--ignore-no-match", "--match", f"id:{info['placeholder']}"))
+
+
+def reopen(boss, info):
     tab = boss.tab_for_id(info["tab"]) if info["tab"] is not None else None
     if tab is not None and tab.windows:
         boss.call_remote_control(None, ("launch", "--type=window", "--match", f"id:{tab.id}", "--cwd", info["cwd"], *info["argv"]))
