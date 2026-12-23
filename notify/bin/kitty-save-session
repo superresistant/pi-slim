@@ -98,11 +98,17 @@ SAFE_STARTUP = {"pi", "aa", "ssh", "vim", "nvim", "vi", "nano", "less", "man", "
 
 def ssh_command(window_ids):
     window = windows.get(window_ids[0]) if len(window_ids) == 1 else None
+    login_loop = os.path.expanduser("~/.local/bin/aa")
+    ssh = None
     for process in (window or {}).get("foreground_processes", []):
         cmdline = [str(word) for word in process.get("cmdline") or []]
-        if cmdline and os.path.basename(cmdline[0]) == "ssh":
-            return cmdline
-    return None
+        if len(cmdline) == 2 and os.path.basename(cmdline[0]) == "sh" and cmdline[1].endswith("/.local/bin/aa"):
+            return [cmdline[1]]
+        if ssh is None and cmdline and os.path.basename(cmdline[0]) == "ssh":
+            ssh = cmdline
+    if ssh and ssh[1:] == ["aa"] and os.path.exists(login_loop):
+        return [login_loop]
+    return ssh
 
 def safe_startup(command):
     try:

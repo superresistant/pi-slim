@@ -342,6 +342,24 @@ class SaveSessionTest(unittest.TestCase):
         result = self.save(launch('kitty-unserialize-data=' + json.dumps({"id": 7}), '--var=aa=1', '--cwd=/w') + '\n')
         self.assertEqual(shlex.split(result), ['launch', 'kitty-unserialize-data=' + json.dumps({"id": 7}), '--var=aa=1', '--cwd=/w', 'ssh', '-t', 'aamu@localhost'])
 
+    def test_aa_login_loop_restores_the_loop_not_its_ssh(self):
+        window = self.live[0]['tabs'][0]['windows'][0]
+        data = 'kitty-unserialize-data=' + json.dumps({"id": 7})
+        line = launch(data, '--var=aa=1', '--cwd=/w', 'ssh', 'aa') + '\n'
+        loop = str(self.home / '.local/bin/aa')
+        plain = [{'pid': 4243, 'cwd': '/w', 'cmdline': ['ssh', 'aa']}]
+        window['foreground_processes'] = plain
+        self.assertEqual(shlex.split(self.save(line))[-2:], ['ssh', 'aa'])
+        Path(loop).parent.mkdir(parents=True)
+        Path(loop).write_text('#!/bin/sh\n')
+        for processes in ([{'pid': 4242, 'cwd': '/w', 'cmdline': ['/bin/sh', loop]}] + plain,
+                          plain + [{'pid': 4242, 'cwd': '/w', 'cmdline': ['/bin/sh', loop]}], plain):
+            with self.subTest(processes=processes):
+                window['foreground_processes'] = processes
+                self.assertEqual(shlex.split(self.save(line)), ['launch', data, '--var=aa=1', '--cwd=/w', loop])
+        window['foreground_processes'] = [{'pid': 4243, 'cwd': '/w', 'cmdline': ['ssh', '-t', 'aamu@localhost']}]
+        self.assertEqual(shlex.split(self.save(line))[-3:], ['ssh', '-t', 'aamu@localhost'])
+
 
 if __name__ == "__main__":
     unittest.main()
