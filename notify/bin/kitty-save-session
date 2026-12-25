@@ -96,7 +96,7 @@ def foreground_session(window_id):
 
 SAFE_STARTUP = {"pi", "aa", "ssh", "vim", "nvim", "vi", "nano", "less", "man", "htop", "btop", "top"}
 
-def ssh_command(window_ids):
+def aa_window_command(window_ids):
     window = windows.get(window_ids[0]) if len(window_ids) == 1 else None
     login_loop = os.path.expanduser("~/.local/bin/aa")
     ssh = None
@@ -104,6 +104,8 @@ def ssh_command(window_ids):
         cmdline = [str(word) for word in process.get("cmdline") or []]
         if len(cmdline) == 2 and os.path.basename(cmdline[0]) == "sh" and cmdline[1].endswith("/.local/bin/aa"):
             return [cmdline[1]]
+        if len(cmdline) > 2 and os.path.basename(cmdline[0]) == "aa" and cmdline[1] == "view":
+            return cmdline
         if ssh is None and cmdline and os.path.basename(cmdline[0]) == "ssh":
             ssh = cmdline
     if ssh and ssh[1:] == ["aa"] and os.path.exists(login_loop):
@@ -152,8 +154,7 @@ def rewrite_launch(line):
         tokens = [token for index, token in enumerate(tokens) if index not in drop]
         line = " ".join(shlex.quote(token) for token in tokens)
     if "--var=aa=1" in options(tokens):
-        ssh = ssh_command(window_ids)
-        return with_command(tokens, ssh or [shutil.which("aa") or "aa", "attach"])
+        return with_command(tokens, aa_window_command(window_ids) or [shutil.which("aa") or "aa", "attach"])
     session, cwd = foreground_session(window_ids[0]) if len(window_ids) == 1 and type(window_ids[0]) is int and window_ids[0] > 0 else ("", "")
     if not session:
         return line

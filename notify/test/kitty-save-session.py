@@ -360,6 +360,13 @@ class SaveSessionTest(unittest.TestCase):
         window['foreground_processes'] = [{'pid': 4243, 'cwd': '/w', 'cmdline': ['ssh', '-t', 'aamu@localhost']}]
         self.assertEqual(shlex.split(self.save(line))[-3:], ['ssh', '-t', 'aamu@localhost'])
 
+    def test_aa_view_window_restores_the_file_not_a_second_aa(self):
+        view = ['/home/sr/.local/bin/aa', 'view', '--line', '5', '/w/a b.md']
+        self.live[0]['tabs'][0]['windows'][0]['foreground_processes'] = [{'pid': 4244, 'cwd': '/w', 'cmdline': view}]
+        data = 'kitty-unserialize-data=' + json.dumps({"id": 7})
+        result = self.save(launch(data, '--var=aa=1', '--title=a b.md', *view) + '\n')
+        self.assertEqual(shlex.split(result), ['launch', data, '--var=aa=1', '--title=a b.md', *view])
+
 
 if __name__ == "__main__":
     unittest.main()

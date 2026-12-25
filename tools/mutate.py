@@ -35,7 +35,7 @@ MUTATIONS = [
     ("save: aa window restores aa attach", "notify/bin/kitty-save-session",
      'if "--var=aa=1" in options(tokens):', "if False:", SAVE),
     ("save: aa over ssh restores ssh", "notify/bin/kitty-save-session",
-     "ssh or [shutil.which", "None or [shutil.which", SAVE),
+     "aa_window_command(window_ids) or [shutil.which", "None or [shutil.which", SAVE),
     ("save: launcher env vars dropped", "notify/bin/kitty-save-session",
      'split("=", 1)[0] in DROP_ENV', 'split("=", 1)[0] in set()', SAVE),
     ("save: rewrite failure keeps previous session", "notify/bin/kitty-save-session",
